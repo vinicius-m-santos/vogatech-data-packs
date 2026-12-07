@@ -1,0 +1,3 @@
+metro,permitNumber,status,issuedDate,tradeCategory,propertyClass,estimatedCostUsd,isHighValueProject,address,city,state,zipCode,contractorCompany,contractorPhone,ownerName
+austin_tx,2026-114432,Active,2026-11-28,solar_and_battery,residential,68000,true,"1402 Willow St",Austin,TX,78702,Sunshine Solar LLC,"(512) 555-0101",Ana Oliveira
+chicago_il,101298453,Active,2026-11-25,roofing,residential,41000,false,"5218 N Clark St",Chicago,IL,60640,Top Roof Co,"(312) 555-0141",

@@ -1,0 +1,228 @@
+{
+  "generatedAt": "2026-12-07T20:52:55.677Z",
+  "packs": {
+    "funded-startups": {
+      "headers": [
+        "companyName",
+        "industry",
+        "industryCategory",
+        "city",
+        "state",
+        "totalAmountSoldUsd",
+        "totalOfferingAmountUsd",
+        "securityType",
+        "firstSaleDate",
+        "filingDate",
+        "executiveCount",
+        "founderCount",
+        "address",
+        "phone",
+        "filingUrl"
+      ],
+      "rows": [
+        {
+          "companyName": "Acme AI Labs Inc.",
+          "industry": "Technology",
+          "industryCategory": "tech_and_software",
+          "city": "San Francisco",
+          "state": "CA",
+          "totalAmountSoldUsd": "4500000",
+          "totalOfferingAmountUsd": "8000000",
+          "securityType": "Equity",
+          "firstSaleDate": "2026-11-15",
+          "filingDate": "2026-12-01",
+          "executiveCount": "3",
+          "founderCount": "2",
+          "address": "\"1 Market St",
+          "phone": "San Francisco",
+          "filingUrl": "CA 94105\""
+        },
+        {
+          "companyName": "Nova Robotics LLC",
+          "industry": "Other Technology",
+          "industryCategory": "tech_and_software",
+          "city": "Austin",
+          "state": "TX",
+          "totalAmountSoldUsd": "2100000",
+          "totalOfferingAmountUsd": "5000000",
+          "securityType": "Equity and Debt",
+          "firstSaleDate": "2026-11-08",
+          "filingDate": "2026-11-24",
+          "executiveCount": "2",
+          "founderCount": "2",
+          "address": "\"900 Congress Ave",
+          "phone": "Austin",
+          "filingUrl": "TX 78701\""
+        }
+      ],
+      "totalRows": 2,
+      "fileName": "funded-startups.csv",
+      "generatedAt": "2026-12-07T20:52:55.677Z"
+    },
+    "clinic-owners": {
+      "headers": [
+        "organizationName",
+        "dbaName",
+        "primarySpecialty",
+        "authorizedOfficialName",
+        "authorizedOfficialTitle",
+        "authorizedOfficialPhone",
+        "practicePhone",
+        "practiceAddress",
+        "state",
+        "licenseState",
+        "practiceAgeYears",
+        "isNewlyOpened",
+        "enumerationDate",
+        "npi"
+      ],
+      "rows": [
+        {
+          "organizationName": "Bright Smiles Dental PA",
+          "dbaName": "Bright Smiles",
+          "primarySpecialty": "Dentistry",
+          "authorizedOfficialName": "Maria Souza",
+          "authorizedOfficialTitle": "Owner/President",
+          "authorizedOfficialPhone": "\"(305) 555-0110\"",
+          "practicePhone": "\"(305) 555-0110\"",
+          "practiceAddress": "\"1200 Brickell Ave",
+          "state": "Miami",
+          "licenseState": "FL 33131\"",
+          "practiceAgeYears": "FL",
+          "isNewlyOpened": "FL",
+          "enumerationDate": "1",
+          "npi": "true"
+        },
+        {
+          "organizationName": "Austin Family Dental PLLC",
+          "dbaName": "",
+          "primarySpecialty": "Dentistry",
+          "authorizedOfficialName": "James Carter",
+          "authorizedOfficialTitle": "CEO",
+          "authorizedOfficialPhone": "\"(512) 555-0177\"",
+          "practicePhone": "\"(512) 555-0188\"",
+          "practiceAddress": "\"4501 Burnet Rd",
+          "state": "Austin",
+          "licenseState": "TX 78756\"",
+          "practiceAgeYears": "TX",
+          "isNewlyOpened": "TX",
+          "enumerationDate": "3",
+          "npi": "false"
+        }
+      ],
+      "totalRows": 2,
+      "fileName": "clinic-owners.csv",
+      "generatedAt": "2026-12-07T20:52:55.677Z"
+    },
+    "shopify-ads": {
+      "headers": [
+        "storeTitle",
+        "cleanDomain",
+        "storeUrl",
+        "isShopify",
+        "hasPhysicalProducts",
+        "skuCoveragePct",
+        "appCount",
+        "sampledProductsCount",
+        "primaryEmail",
+        "advertiserName",
+        "isRunningGoogleAds",
+        "adActivityTier",
+        "estimatedActiveAdsMax"
+      ],
+      "rows": [
+        {
+          "storeTitle": "Allbirds",
+          "cleanDomain": "allbirds.com",
+          "storeUrl": "https://allbirds.com",
+          "isShopify": "true",
+          "hasPhysicalProducts": "true",
+          "skuCoveragePct": "92",
+          "appCount": "18",
+          "sampledProductsCount": "240",
+          "primaryEmail": "contact@allbirds.com",
+          "advertiserName": "Allbirds Inc",
+          "isRunningGoogleAds": "true",
+          "adActivityTier": "high",
+          "estimatedActiveAdsMax": "120"
+        },
+        {
+          "storeTitle": "Beardbrand",
+          "cleanDomain": "beardbrand.com",
+          "storeUrl": "https://beardbrand.com",
+          "isShopify": "true",
+          "hasPhysicalProducts": "true",
+          "skuCoveragePct": "85",
+          "appCount": "11",
+          "sampledProductsCount": "180",
+          "primaryEmail": "support@beardbrand.com",
+          "advertiserName": "Beardbrand LLC",
+          "isRunningGoogleAds": "true",
+          "adActivityTier": "medium",
+          "estimatedActiveAdsMax": "45"
+        }
+      ],
+      "totalRows": 2,
+      "fileName": "shopify-ads.csv",
+      "generatedAt": "2026-12-07T20:52:55.677Z"
+    },
+    "solar-roofing": {
+      "headers": [
+        "metro",
+        "permitNumber",
+        "status",
+        "issuedDate",
+        "tradeCategory",
+        "propertyClass",
+        "estimatedCostUsd",
+        "isHighValueProject",
+        "address",
+        "city",
+        "state",
+        "zipCode",
+        "contractorCompany",
+        "contractorPhone",
+        "ownerName"
+      ],
+      "rows": [
+        {
+          "metro": "austin_tx",
+          "permitNumber": "2026-114432",
+          "status": "Active",
+          "issuedDate": "2026-11-28",
+          "tradeCategory": "solar_and_battery",
+          "propertyClass": "residential",
+          "estimatedCostUsd": "68000",
+          "isHighValueProject": "true",
+          "address": "\"1402 Willow St\"",
+          "city": "Austin",
+          "state": "TX",
+          "zipCode": "78702",
+          "contractorCompany": "Sunshine Solar LLC",
+          "contractorPhone": "\"(512) 555-0101\"",
+          "ownerName": "Ana Oliveira"
+        },
+        {
+          "metro": "chicago_il",
+          "permitNumber": "101298453",
+          "status": "Active",
+          "issuedDate": "2026-11-25",
+          "tradeCategory": "roofing",
+          "propertyClass": "residential",
+          "estimatedCostUsd": "41000",
+          "isHighValueProject": "false",
+          "address": "\"5218 N Clark St\"",
+          "city": "Chicago",
+          "state": "IL",
+          "zipCode": "60640",
+          "contractorCompany": "Top Roof Co",
+          "contractorPhone": "\"(312) 555-0141\"",
+          "ownerName": ""
+        }
+      ],
+      "totalRows": 2,
+      "fileName": "solar-roofing.csv",
+      "generatedAt": "2026-12-07T20:52:55.677Z"
+    }
+  }
+}

@@ -1,0 +1,3 @@
+storeTitle,cleanDomain,storeUrl,isShopify,hasPhysicalProducts,skuCoveragePct,appCount,sampledProductsCount,primaryEmail,advertiserName,isRunningGoogleAds,adActivityTier,estimatedActiveAdsMax
+Allbirds,allbirds.com,https://allbirds.com,true,true,92,18,240,contact@allbirds.com,Allbirds Inc,true,high,120
+Beardbrand,beardbrand.com,https://beardbrand.com,true,true,85,11,180,support@beardbrand.com,Beardbrand LLC,true,medium,45
