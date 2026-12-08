@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { PACKS } from './config';
 import packsData from './generated/packs.json';
 
@@ -18,16 +18,11 @@ interface PackData {
 
 const data = packsData as { packs: Record<string, PackData>; generatedAt: string };
 
-function formatDate(iso: string): string {
-  const date = new Date(iso);
-  return date.toUTCString().replace('GMT', 'UTC');
-}
 
 function PackInspector({ packId }: { packId: string }) {
   const packConfig = PACKS.find((p) => p.id === packId)!;
   const pack = data.packs[packId];
   const unlocked = Math.min(UNLOCKED_ROWS, pack.rows.length);
-  const hasLocked = pack.rows.length > UNLOCKED_ROWS;
 
   return (
     <div className="rounded-xl border border-[#1f2a36] bg-[#131920] overflow-hidden">
@@ -170,8 +165,6 @@ const FAQ = [
 ];
 
 export default function App() {
-  const generatedAt = useMemo(() => formatDate(data.generatedAt), []);
-
   return (
     <div className="min-h-screen">
       <header className="border-b border-[#1f2a36] bg-[#0d1217]/80 backdrop-blur sticky top-0 z-10">
