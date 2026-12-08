@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "dev": "vite",
     "preview": "vite preview",
-    "enrich": "node scripts/enrich-agencies.mjs"
+    "enrich": "node scripts/enrich-agencies.mjs",
+    "refresh": "node scripts/refresh-packs.mjs"
   },
   "dependencies": {
     "@vercel/blob": "^2.9.0",
