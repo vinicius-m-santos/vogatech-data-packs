@@ -14,6 +14,7 @@ const PACKS = {
 };
 
 const BATCH_SIZE = 40;
+const SMTP_CONCURRENCY = 8;
 const STATE_KEY = 'amostra-viva/state.json';
 
 interface AgencyRow {
@@ -59,30 +60,37 @@ async function loadState(): Promise<RotationState> {
 
 async function saveState(state: RotationState): Promise<void> {
   await put(STATE_KEY, JSON.stringify(state), {
-    access: 'public',
+    access: 'private',
     addRandomSuffix: false,
     allowOverwrite: true,
   });
 }
 
+const CITIES = [
+  'Miami', 'Orlando', 'Tampa', 'Houston', 'Dallas', 'Austin',
+  'Los Angeles', 'San Diego', 'San Francisco', 'Phoenix',
+];
+
 async function fetchFreshNpiRows(): Promise<{ count: number; sample: string[] }> {
   const token = process.env.APIFY_TOKEN;
   if (!token) throw new Error('APIFY_TOKEN env var missing');
+
+  const input = {
+    entityType: 'clinics_npi2',
+    specialtyPreset: 'dentistry',
+    states: ['FL', 'TX', 'CA'],
+    cities: CITIES,
+    requireAuthorizedOfficial: true,
+    newlyRegisteredWithinDays: 90,
+    maxTotalResults: 200,
+  };
 
   const response = await fetch(
     `https://api.apify.com/v2/acts/vogatech~us-medical-dental-npi-leads/run-sync-get-dataset-items?token=${token}`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        entityType: 'clinics_npi2',
-        specialtyPreset: 'dentistry',
-        states: ['FL', 'TX', 'CA'],
-        cities: [],
-        requireAuthorizedOfficial: true,
-        newlyRegisteredWithinDays: 90,
-        maxTotalResults: 400,
-      }),
+      body: JSON.stringify(input),
     },
   );
 
@@ -133,7 +141,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const pack = PACKS.dental;
     const results: Array<{ email: string; ok: boolean; error?: string }> = [];
-    for (const agency of batch) {
+
+    async function worker(agency: AgencyRow) {
       const first = (agency.agency ?? agency.website ?? 'there').split(/[\s,]+/)[0];
       const body = `Hi ${first},
 
@@ -158,6 +167,16 @@ Vini — Vogatech Data`;
         results.push({ email: agency.email, ok: false, error: String(error) });
       }
     }
+
+    const queue = [...batch];
+    const workers = Array.from({ length: SMTP_CONCURRENCY }, async () => {
+      while (queue.length > 0) {
+        const agency = queue.shift();
+        if (!agency) break;
+        await worker(agency);
+      }
+    });
+    await Promise.all(workers);
 
     const sent = results.filter((r) => r.ok).length;
     const newState: RotationState = {
