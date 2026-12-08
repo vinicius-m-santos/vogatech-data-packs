@@ -18,16 +18,27 @@ if (!existsSync(rawPath)) {
 
 const lines = readFileSync(rawPath, 'utf8').split(/\r?\n/).filter((l) => l.trim());
 const header = lines[0].toLowerCase();
-const nameIdx = header.split(',').findIndex((h) => h.includes('name') || h.includes('title'));
-const siteIdx = header.split(',').findIndex((h) => h.includes('website') || h.includes('url'));
-const nicheIdx = header.split(',').findIndex((h) => h.includes('niche'));
+const headerCells = header.split(',').map((h) => h.trim());
+const nameIdx = headerCells.findIndex((h) => h.includes('name') || h.includes('title'));
+const siteIdx = headerCells.findIndex((h) => h.includes('website') || h.includes('url'));
+const nicheIdx = headerCells.findIndex((h) => h.includes('niche'));
+const searchIdx = headerCells.findIndex((h) => h.includes('search'));
+
+function guessNiche(search = '') {
+  const s = search.toLowerCase();
+  if (s.includes('solar')) return 'solar';
+  if (s.includes('shopify')) return 'shopify';
+  return 'dental';
+}
 
 const out = ['niche,agency,email,website'];
 for (const line of lines.slice(1)) {
   const cells = line.split(',').map((c) => c.trim());
   const name = nameIdx >= 0 ? cells[nameIdx] : '';
   const website = siteIdx >= 0 ? cells[siteIdx] : '';
-  const niche = nicheIdx >= 0 ? cells[nicheIdx] : 'dental';
+  const niche = nicheIdx >= 0 && cells[nicheIdx]
+    ? cells[nicheIdx]
+    : guessNiche(searchIdx >= 0 ? cells[searchIdx] : '');
   if (!website || !website.includes('.')) continue;
 
   const url = `https://api.apify.com/v2/acts/vogatech~b2b-domain-contact-enricher/run-sync-get-dataset-items?token=${token}`;
