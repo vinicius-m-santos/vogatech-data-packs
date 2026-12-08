@@ -83,7 +83,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const dayIndex = Math.floor(Date.now() / 86_400_000);
-    const start = (dayIndex * BATCH_SIZE) % Math.max(1, Math.floor(agencies.length / BATCH_SIZE) || 1) * BATCH_SIZE;
+    const start = (dayIndex * BATCH_SIZE) % agencies.length;
     const batch = agencies.slice(start, start + BATCH_SIZE);
 
     const transporter = nodemailer.createTransport({
