@@ -65,6 +65,7 @@ await refresh('clinic-owners', 'vogatech~us-medical-dental-npi-leads', {
   entityType: 'clinics_npi2',
   specialtyPreset: 'dentistry',
   states: ['FL', 'TX', 'CA'],
+  cities: [],
   requireAuthorizedOfficial: true,
   newlyRegisteredWithinDays: 90,
   maxTotalResults: 500,
