@@ -99,9 +99,12 @@ async function fetchFreshNpiRows(): Promise<{ count: number; sample: string[] }>
   }
 
   const rows = (await response.json()) as Array<Record<string, unknown>>;
-  const sample = rows.slice(0, 5).map((r) =>
-    `${String(r.organizationName ?? '')} — ${String(r.authorizedOfficialName ?? '')}, ${String(r.authorizedOfficialPhone ?? '')} (${String(r.practiceAddress ?? '')})`,
-  );
+  const sample = rows.slice(0, 5).map((r) => {
+    const address = typeof r.practiceAddress === 'object'
+      ? JSON.stringify(r.practiceAddress)
+      : String(r.practiceAddress ?? '');
+    return `${String(r.organizationName ?? '')} — ${String(r.authorizedOfficialName ?? '')}, ${String(r.authorizedOfficialPhone ?? '')} (${address})`;
+  });
   return { count: rows.length, sample };
 }
 
