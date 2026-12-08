@@ -57,10 +57,11 @@ function parseCsv(text) {
 
 const rows = parseCsv(readFileSync(rawPath, 'utf8'));
 const headerCells = rows[0].map((h) => h.trim().toLowerCase());
-const nameIdx = headerCells.findIndex((h) => h.includes('name') || h.includes('title'));
-const siteIdx = headerCells.findIndex((h) => h.includes('website') || h.includes('url'));
-const nicheIdx = headerCells.findIndex((h) => h.includes('niche'));
-const searchIdx = headerCells.findIndex((h) => h.includes('search'));
+const exact = (name) => headerCells.findIndex((h) => h === name);
+const nameIdx = exact('title') !== -1 ? exact('title') : exact('name');
+const siteIdx = exact('website') !== -1 ? exact('website') : headerCells.findIndex((h) => h === 'url');
+const nicheIdx = exact('niche');
+const searchIdx = exact('searchstring') !== -1 ? exact('searchstring') : exact('search');
 
 function guessNiche(search = '') {
   const s = search.toLowerCase();
