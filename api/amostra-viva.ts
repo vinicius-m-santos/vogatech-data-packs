@@ -175,6 +175,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
     const allAgencies = parseAgencies();
     const state = await loadState();
+
+    if (req.query.reset === '1') {
+      await saveState({ nextIndex: {}, lastRunAt: new Date().toISOString(), lastFreshRows: 0 });
+      return res.json({ status: 'state-reset' });
+    }
+
     const dayIndex = Math.floor(Date.now() / 86_400_000);
     const nicheId = NICHE_ORDER[dayIndex % NICHE_ORDER.length];
     const niche = NICHES[nicheId];
