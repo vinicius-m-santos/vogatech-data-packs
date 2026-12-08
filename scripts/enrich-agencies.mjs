@@ -1,0 +1,55 @@
+// Reads agencies_raw.csv (agency name, website — from the Google Maps scraper export),
+// runs the Vogatech B2B enricher on each website, and writes data/agencies.csv
+// with verified MX emails. Usage: APIFY_TOKEN=xxx node scripts/enrich-agencies.mjs
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+const token = process.env.APIFY_TOKEN;
+if (!token) {
+  console.error('APIFY_TOKEN env var is required');
+  process.exit(1);
+}
+
+const rawPath = resolve(process.cwd(), 'data', 'agencies_raw.csv');
+if (!existsSync(rawPath)) {
+  console.error('data/agencies_raw.csv not found. Export it from the Google Maps scraper run.');
+  process.exit(1);
+}
+
+const lines = readFileSync(rawPath, 'utf8').split(/\r?\n/).filter((l) => l.trim());
+const header = lines[0].toLowerCase();
+const nameIdx = header.split(',').findIndex((h) => h.includes('name') || h.includes('title'));
+const siteIdx = header.split(',').findIndex((h) => h.includes('website') || h.includes('url'));
+const nicheIdx = header.split(',').findIndex((h) => h.includes('niche'));
+
+const out = ['niche,agency,email,website'];
+for (const line of lines.slice(1)) {
+  const cells = line.split(',').map((c) => c.trim());
+  const name = nameIdx >= 0 ? cells[nameIdx] : '';
+  const website = siteIdx >= 0 ? cells[siteIdx] : '';
+  const niche = nicheIdx >= 0 ? cells[nicheIdx] : 'dental';
+  if (!website || !website.includes('.')) continue;
+
+  const url = `https://api.apify.com/v2/acts/vogatech~b2b-domain-contact-enricher/run-sync-get-dataset-items?token=${token}`;
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ targets: [website], maxPagesPerDomain: 2, maxTotalResults: 1 }),
+  });
+  if (!response.ok) {
+    console.error(`enrich failed for ${website}: HTTP ${response.status}`);
+    continue;
+  }
+  const rows = await response.json();
+  const row = rows?.[0];
+  const email = row?.primaryEmail ?? (Array.isArray(row?.emails) ? row.emails[0] : undefined) ?? '';
+  if (email && email.includes('@')) {
+    out.push(`${niche},"${name}",${email},${website}`);
+    console.log(`ok: ${website} -> ${email}`);
+  } else {
+    console.log(`skip (no email): ${website}`);
+  }
+}
+
+writeFileSync(resolve(process.cwd(), 'data', 'agencies.csv'), out.join('\n') + '\n');
+console.log(`\ndata/agencies.csv written with ${out.length - 1} agencies`);

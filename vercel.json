@@ -1,3 +1,9 @@
 {
-  "framework": "vite"
+  "framework": "vite",
+  "crons": [
+    {
+      "path": "/api/amostra-viva",
+      "schedule": "0 13 * * *"
+    }
+  ]
 }

@@ -92,7 +92,10 @@ function PackInspector({ packId }: { packId: string }) {
 function PackCard({ packId }: { packId: string }) {
   const packConfig = PACKS.find((p) => p.id === packId)!;
   const pack = data.packs[packId];
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return new URLSearchParams(window.location.search).get('pack') === packId;
+  });
 
   return (
     <div className="rounded-xl border border-[#1f2a36] bg-[#131920] p-5 flex flex-col gap-3">
