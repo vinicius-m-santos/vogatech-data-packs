@@ -16,9 +16,47 @@ if (!existsSync(rawPath)) {
   process.exit(1);
 }
 
-const lines = readFileSync(rawPath, 'utf8').split(/\r?\n/).filter((l) => l.trim());
-const header = lines[0].toLowerCase();
-const headerCells = header.split(',').map((h) => h.trim());
+function parseCsv(text) {
+  const rows = [];
+  let row = [];
+  let field = '';
+  let inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQuotes) {
+      if (c === '"') {
+        if (text[i + 1] === '"') {
+          field += '"';
+          i += 1;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        field += c;
+      }
+    } else if (c === '"') {
+      inQuotes = true;
+    } else if (c === ',') {
+      row.push(field);
+      field = '';
+    } else if (c === '\n') {
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = '';
+    } else if (c !== '\r') {
+      field += c;
+    }
+  }
+  if (field.length > 0 || row.length > 0) {
+    row.push(field);
+    rows.push(row);
+  }
+  return rows.filter((r) => r.some((cell) => cell.trim() !== ''));
+}
+
+const rows = parseCsv(readFileSync(rawPath, 'utf8'));
+const headerCells = rows[0].map((h) => h.trim().toLowerCase());
 const nameIdx = headerCells.findIndex((h) => h.includes('name') || h.includes('title'));
 const siteIdx = headerCells.findIndex((h) => h.includes('website') || h.includes('url'));
 const nicheIdx = headerCells.findIndex((h) => h.includes('niche'));
@@ -31,15 +69,30 @@ function guessNiche(search = '') {
   return 'dental';
 }
 
+const SKIP_HOSTS = ['google.com', 'facebook.com', 'instagram.com', 'linkedin.com', 'yelp.com', 'tiktok.com', 'x.com', 'twitter.com'];
+
+function usableWebsite(raw) {
+  if (!raw || !raw.includes('.')) return '';
+  let site = raw.trim();
+  try {
+    const host = new URL(site.includes('://') ? site : `https://${site}`).hostname.replace(/^www\./, '');
+    if (SKIP_HOSTS.some((skip) => host === skip || host.endsWith(`.${skip}`))) return '';
+    return host;
+  } catch {
+    return '';
+  }
+}
+
+const seen = new Set();
 const out = ['niche,agency,email,website'];
-for (const line of lines.slice(1)) {
-  const cells = line.split(',').map((c) => c.trim());
+for (const cells of rows.slice(1)) {
   const name = nameIdx >= 0 ? cells[nameIdx] : '';
-  const website = siteIdx >= 0 ? cells[siteIdx] : '';
   const niche = nicheIdx >= 0 && cells[nicheIdx]
     ? cells[nicheIdx]
     : guessNiche(searchIdx >= 0 ? cells[searchIdx] : '');
-  if (!website || !website.includes('.')) continue;
+  const website = usableWebsite(siteIdx >= 0 ? cells[siteIdx] : '');
+  if (!website || seen.has(website)) continue;
+  seen.add(website);
 
   const url = `https://api.apify.com/v2/acts/vogatech~b2b-domain-contact-enricher/run-sync-get-dataset-items?token=${token}`;
   const response = await fetch(url, {
