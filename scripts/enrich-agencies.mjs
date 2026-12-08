@@ -66,7 +66,8 @@ const searchIdx = exact('searchstring') !== -1 ? exact('searchstring') : exact('
 function guessNiche(search = '') {
   const s = search.toLowerCase();
   if (s.includes('solar')) return 'solar';
-  if (s.includes('shopify')) return 'shopify';
+  if (s.includes('shopify') || s.includes('ecommerce')) return 'shopify';
+  if (s.includes('recruit') || s.includes('staffing') || s.includes('talent') || s.includes('startup')) return 'startups';
   return 'dental';
 }
 

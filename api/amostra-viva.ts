@@ -1,17 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import nodemailer from 'nodemailer';
 import { get, put } from '@vercel/blob';
-
-const PACKS = {
-  dental: {
-    packId: 'clinic-owners',
-    checkoutUrl: 'https://vogatech.gumroad.com/l/clinic-owners',
-    previewUrl: 'https://vogatech-data-packs.vercel.app?pack=clinic-owners',
-    subject: 'Fresh FL/TX/CA dental clinics from the federal NPI registry (with the owner\u2019s direct phone)',
-  },
-};
 
 const BATCH_SIZE = 40;
 const SMTP_CONCURRENCY = 8;
@@ -24,14 +15,96 @@ interface AgencyRow {
   website: string;
 }
 
+interface NicheConfig {
+  id: string;
+  actor: string;
+  input: Record<string, unknown>;
+  previewUrl: string;
+  checkoutUrl: string;
+  subject: string;
+  leadNoun: string;
+  countVerb: string;
+}
+
+const NICHES: Record<string, NicheConfig> = {
+  dental: {
+    id: 'dental',
+    actor: 'vogatech~us-medical-dental-npi-leads',
+    input: {
+      entityType: 'clinics_npi2',
+      specialtyPreset: 'dentistry',
+      states: ['FL', 'TX', 'CA'],
+      cities: ['Miami', 'Orlando', 'Tampa', 'Houston', 'Dallas', 'Austin', 'Los Angeles', 'San Diego', 'San Francisco', 'Phoenix'],
+      requireAuthorizedOfficial: true,
+      newlyRegisteredWithinDays: 90,
+      maxTotalResults: 200,
+    },
+    previewUrl: 'https://vogatech-data-packs.vercel.app?pack=clinic-owners',
+    checkoutUrl: 'https://vogatech.gumroad.com/l/clinic-owners',
+    subject: 'Fresh FL/TX/CA dental clinics from the federal NPI registry (with the owner\u2019s direct phone)',
+    leadNoun: 'newly registered FL/TX/CA dental clinics',
+    countVerb: 'pulled',
+  },
+  solar: {
+    id: 'solar',
+    actor: 'vogatech~us-building-solar-roofing-permits',
+    input: {
+      metros: ['austin_tx', 'chicago_il', 'san_francisco_ca', 'new_york_ny', 'seattle_wa', 'los_angeles_ca'],
+      tradeFilter: 'all',
+      minValuationUsd: 0,
+      maxPerMetro: 25,
+      maxTotalResults: 150,
+    },
+    previewUrl: 'https://vogatech-data-packs.vercel.app?pack=solar-roofing',
+    checkoutUrl: 'https://vogatech.gumroad.com/l/solar-roofing',
+    subject: 'Fresh US building/solar/roofing permits with contractor names & phones (6 metros)',
+    leadNoun: 'recent building, solar and roofing permits across 6 major metros',
+    countVerb: 'pulled',
+  },
+  shopify: {
+    id: 'shopify',
+    actor: 'vogatech~shopify-store-tech-enricher',
+    input: {
+      mode: 'store_intelligence',
+      targets: ['allbirds.com', 'beardbrand.com', 'gymshark.com', 'bombas.com', 'mejuri.com', 'mvmt.com', 'brooklinen.com', 'casper.com', 'ollie.com', 'rhone.com'],
+      maxTotalResults: 10,
+    },
+    previewUrl: 'https://vogatech-data-packs.vercel.app?pack=shopify-ads',
+    checkoutUrl: 'https://vogatech.gumroad.com/l/shopify-ads',
+    subject: 'Verified Shopify DTC brands: tech stack + Google Ads activity',
+    leadNoun: 'verified Shopify DTC brands with active ad and SKU operations',
+    countVerb: 'profiled',
+  },
+  startups: {
+    id: 'startups',
+    actor: 'vogatech~sec-form-d-funded-startups',
+    input: {
+      filedWithinDays: 30,
+      minAmountSoldUsd: 100000,
+      industryFilter: 'tech_and_software',
+      excludeInvestmentFunds: true,
+      maxTotalResults: 25,
+    },
+    previewUrl: 'https://vogatech-data-packs.vercel.app?pack=funded-startups',
+    checkoutUrl: 'https://vogatech.gumroad.com/l/funded-startups',
+    subject: 'Newly funded US tech startups: founders, deal terms & contacts (SEC Form D)',
+    leadNoun: 'US tech startups that just closed funding rounds',
+    countVerb: 'found',
+  },
+};
+
+const NICHE_ORDER = ['dental', 'solar', 'shopify', 'startups'];
+
 interface RotationState {
-  nextIndex: number;
+  nextIndex: Record<string, number>;
   lastRunAt: string;
   lastFreshRows: number;
 }
 
 function parseAgencies(): AgencyRow[] {
-  const text = readFileSync(join(process.cwd(), 'data', 'agencies.csv'), 'utf8');
+  const path = join(process.cwd(), 'data', 'agencies.csv');
+  if (!existsSync(path)) return [];
+  const text = readFileSync(path, 'utf8');
   const lines = text.split(/\r?\n/).filter((line) => line.trim().length > 0);
   if (lines.length < 2) return [];
   const headers = lines[0].split(',').map((h) => h.trim().toLowerCase());
@@ -50,12 +123,16 @@ async function loadState(): Promise<RotationState> {
     const blob = await get(STATE_KEY);
     if (blob) {
       const parsed = JSON.parse(await blob.text()) as Partial<RotationState>;
-      return { nextIndex: parsed.nextIndex ?? 0, lastRunAt: parsed.lastRunAt ?? '', lastFreshRows: parsed.lastFreshRows ?? 0 };
+      return {
+        nextIndex: parsed.nextIndex ?? {},
+        lastRunAt: parsed.lastRunAt ?? '',
+        lastFreshRows: parsed.lastFreshRows ?? 0,
+      };
     }
   } catch {
     // first run
   }
-  return { nextIndex: 0, lastRunAt: '', lastFreshRows: 0 };
+  return { nextIndex: {}, lastRunAt: '', lastFreshRows: 0 };
 }
 
 async function saveState(state: RotationState): Promise<void> {
@@ -66,27 +143,12 @@ async function saveState(state: RotationState): Promise<void> {
   });
 }
 
-const CITIES = [
-  'Miami', 'Orlando', 'Tampa', 'Houston', 'Dallas', 'Austin',
-  'Los Angeles', 'San Diego', 'San Francisco', 'Phoenix',
-];
-
-async function fetchFreshNpiRows(): Promise<{ count: number; sample: string[] }> {
+async function fetchFreshRows(actor: string, input: Record<string, unknown>): Promise<{ count: number; sample: string[] }> {
   const token = process.env.APIFY_TOKEN;
   if (!token) throw new Error('APIFY_TOKEN env var missing');
 
-  const input = {
-    entityType: 'clinics_npi2',
-    specialtyPreset: 'dentistry',
-    states: ['FL', 'TX', 'CA'],
-    cities: CITIES,
-    requireAuthorizedOfficial: true,
-    newlyRegisteredWithinDays: 90,
-    maxTotalResults: 200,
-  };
-
   const response = await fetch(
-    `https://api.apify.com/v2/acts/vogatech~us-medical-dental-npi-leads/run-sync-get-dataset-items?token=${token}`,
+    `https://api.apify.com/v2/acts/${actor}/run-sync-get-dataset-items?token=${token}`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -95,16 +157,11 @@ async function fetchFreshNpiRows(): Promise<{ count: number; sample: string[] }>
   );
 
   if (!response.ok) {
-    throw new Error(`NPI actor failed with HTTP ${response.status}: ${(await response.text()).slice(0, 200)}`);
+    throw new Error(`${actor} failed with HTTP ${response.status}: ${(await response.text()).slice(0, 200)}`);
   }
 
   const rows = (await response.json()) as Array<Record<string, unknown>>;
-  const sample = rows.slice(0, 5).map((r) => {
-    const address = typeof r.practiceAddress === 'object'
-      ? JSON.stringify(r.practiceAddress)
-      : String(r.practiceAddress ?? '');
-    return `${String(r.organizationName ?? '')} — ${String(r.authorizedOfficialName ?? '')}, ${String(r.authorizedOfficialPhone ?? '')} (${address})`;
-  });
+  const sample = rows.slice(0, 3).map((r) => JSON.stringify(Object.values(r).slice(0, 4)));
   return { count: rows.length, sample };
 }
 
@@ -116,24 +173,28 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   try {
-    const agencies = parseAgencies().filter((a) => a.niche === 'dental' && a.email.includes('@'));
+    const allAgencies = parseAgencies();
     const state = await loadState();
+    const dayIndex = Math.floor(Date.now() / 86_400_000);
+    const nicheId = NICHE_ORDER[dayIndex % NICHE_ORDER.length];
+    const niche = NICHES[nicheId];
+    const agencies = allAgencies.filter((a) => a.niche === nicheId && a.email.includes('@'));
+    const nextIndex = state.nextIndex[nicheId] ?? 0;
 
-    if (state.nextIndex >= agencies.length) {
+    if (agencies.length === 0) {
+      return res.json({ status: 'no-agencies', niche: nicheId });
+    }
+
+    if (nextIndex >= agencies.length) {
       return res.json({
-        status: 'list-exhausted',
-        message: 'Every agency has received the first touch. Scrape more agencies and rebuild agencies.csv to resume.',
-        nextIndex: state.nextIndex,
-        totalAgencies: agencies.length,
-        lastFreshRows: state.lastFreshRows,
+        status: 'niche-exhausted',
+        niche: nicheId,
+        message: `Every ${nicheId} agency received the first touch. Scrape more and rebuild agencies.csv.`,
       });
     }
 
-    const { count, sample } = await fetchFreshNpiRows();
-    const batch = agencies.slice(state.nextIndex, state.nextIndex + BATCH_SIZE);
-    if (batch.length === 0) {
-      return res.json({ status: 'no-agencies', freshRows: count });
-    }
+    const { count, sample } = await fetchFreshRows(niche.actor, niche.input);
+    const batch = agencies.slice(nextIndex, nextIndex + BATCH_SIZE);
 
     const transporter = nodemailer.createTransport({
       host: process.env.SMTP_HOST ?? 'smtp.gmail.com',
@@ -142,18 +203,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
     });
 
-    const pack = PACKS.dental;
     const results: Array<{ email: string; ok: boolean; error?: string }> = [];
 
     async function worker(agency: AgencyRow) {
       const first = (agency.agency ?? agency.website ?? 'there').split(/[\s,]+/)[0];
       const body = `Hi ${first},
 
-I pulled ${count} newly registered FL/TX/CA dental clinics from the federal NPI registry this morning, each with the clinic owner's direct name and phone (not the front desk).
+I ${niche.countVerb} ${count} ${niche.leadNoun} this morning from official public registries.
 
-The first rows are unlocked here so you can verify the data before deciding: ${pack.previewUrl}
+The first rows are unlocked here so you can verify the data before deciding: ${niche.previewUrl}
 
-If it fits your outreach, the full ${count}-row CSV unlocks right on the page for $79.
+If it fits your outreach, the full CSV unlocks right on the page for $79.
 
 Best,
 Vini — Vogatech Data`;
@@ -162,7 +222,7 @@ Vini — Vogatech Data`;
         await transporter.sendMail({
           from: `Vogatech Data <${process.env.SMTP_USER}>`,
           to: agency.email,
-          subject: pack.subject,
+          subject: niche.subject,
           text: body,
         });
         results.push({ email: agency.email, ok: true });
@@ -183,7 +243,7 @@ Vini — Vogatech Data`;
 
     const sent = results.filter((r) => r.ok).length;
     const newState: RotationState = {
-      nextIndex: state.nextIndex + batch.length,
+      nextIndex: { ...state.nextIndex, [nicheId]: nextIndex + batch.length },
       lastRunAt: new Date().toISOString(),
       lastFreshRows: count,
     };
@@ -191,10 +251,11 @@ Vini — Vogatech Data`;
 
     res.json({
       status: 'ok',
+      niche: nicheId,
       freshRows: count,
       sample,
-      batch: `${state.nextIndex}-${state.nextIndex + batch.length - 1}`,
-      remaining: agencies.length - newState.nextIndex,
+      batch: `${nextIndex}-${nextIndex + batch.length - 1}`,
+      remaining: agencies.length - (nextIndex + batch.length),
       sent,
       failed: results.length - sent,
       failures: results.filter((r) => !r.ok).slice(0, 5),
