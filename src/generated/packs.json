@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-08T01:14:24.479Z",
+  "generatedAt": "2026-12-08T11:00:46.682Z",
   "packs": {
     "funded-startups": {
       "headers": [
@@ -57,7 +57,7 @@
       ],
       "totalRows": 2,
       "fileName": "funded-startups.csv",
-      "generatedAt": "2026-12-08T01:14:24.479Z"
+      "generatedAt": "2026-12-08T11:00:46.681Z"
     },
     "clinic-owners": {
       "headers": [
@@ -112,7 +112,7 @@
       ],
       "totalRows": 2,
       "fileName": "clinic-owners.csv",
-      "generatedAt": "2026-12-08T01:14:24.479Z"
+      "generatedAt": "2026-12-08T11:00:46.682Z"
     },
     "shopify-ads": {
       "headers": [
@@ -164,7 +164,7 @@
       ],
       "totalRows": 2,
       "fileName": "shopify-ads.csv",
-      "generatedAt": "2026-12-08T01:14:24.479Z"
+      "generatedAt": "2026-12-08T11:00:46.682Z"
     },
     "solar-roofing": {
       "headers": [
@@ -222,7 +222,7 @@
       ],
       "totalRows": 2,
       "fileName": "solar-roofing.csv",
-      "generatedAt": "2026-12-08T01:14:24.479Z"
+      "generatedAt": "2026-12-08T11:00:46.682Z"
     }
   }
 }

@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import nodemailer from 'nodemailer';
+import { get, put } from '@vercel/blob';
 
 const PACKS = {
   dental: {
@@ -13,12 +14,19 @@ const PACKS = {
 };
 
 const BATCH_SIZE = 40;
+const STATE_KEY = 'amostra-viva/state.json';
 
 interface AgencyRow {
   niche: string;
   agency: string;
   email: string;
   website: string;
+}
+
+interface RotationState {
+  nextIndex: number;
+  lastRunAt: string;
+  lastFreshRows: number;
 }
 
 function parseAgencies(): AgencyRow[] {
@@ -33,6 +41,27 @@ function parseAgencies(): AgencyRow[] {
       row[header] = values[index] ?? '';
     });
     return row as unknown as AgencyRow;
+  });
+}
+
+async function loadState(): Promise<RotationState> {
+  try {
+    const blob = await get(STATE_KEY);
+    if (blob) {
+      const parsed = JSON.parse(await blob.text()) as Partial<RotationState>;
+      return { nextIndex: parsed.nextIndex ?? 0, lastRunAt: parsed.lastRunAt ?? '', lastFreshRows: parsed.lastFreshRows ?? 0 };
+    }
+  } catch {
+    // first run
+  }
+  return { nextIndex: 0, lastRunAt: '', lastFreshRows: 0 };
+}
+
+async function saveState(state: RotationState): Promise<void> {
+  await put(STATE_KEY, JSON.stringify(state), {
+    access: 'public',
+    addRandomSuffix: false,
+    allowOverwrite: true,
   });
 }
 
@@ -63,7 +92,7 @@ async function fetchFreshNpiRows(): Promise<{ count: number; sample: string[] }>
 
   const rows = (await response.json()) as Array<Record<string, unknown>>;
   const sample = rows.slice(0, 5).map((r) =>
-    `${String(r.organizationName ?? '')} — ${String(r.authorizedOfficialName ?? '')}, ${String(r.authorizedOfficialPhone ?? '')} (${String(r.city ?? '')}, ${String(r.state ?? '')})`,
+    `${String(r.organizationName ?? '')} — ${String(r.authorizedOfficialName ?? '')}, ${String(r.authorizedOfficialPhone ?? '')} (${String(r.practiceAddress ?? '')})`,
   );
   return { count: rows.length, sample };
 }
@@ -76,15 +105,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   try {
-    const { count, sample } = await fetchFreshNpiRows();
     const agencies = parseAgencies().filter((a) => a.niche === 'dental' && a.email.includes('@'));
-    if (agencies.length === 0) {
-      return res.json({ status: 'no-agencies', freshRows: count });
+    const state = await loadState();
+
+    if (state.nextIndex >= agencies.length) {
+      return res.json({
+        status: 'list-exhausted',
+        message: 'Every agency has received the first touch. Scrape more agencies and rebuild agencies.csv to resume.',
+        nextIndex: state.nextIndex,
+        totalAgencies: agencies.length,
+        lastFreshRows: state.lastFreshRows,
+      });
     }
 
-    const dayIndex = Math.floor(Date.now() / 86_400_000);
-    const start = (dayIndex * BATCH_SIZE) % agencies.length;
-    const batch = agencies.slice(start, start + BATCH_SIZE);
+    const { count, sample } = await fetchFreshNpiRows();
+    const batch = agencies.slice(state.nextIndex, state.nextIndex + BATCH_SIZE);
+    if (batch.length === 0) {
+      return res.json({ status: 'no-agencies', freshRows: count });
+    }
 
     const transporter = nodemailer.createTransport({
       host: process.env.SMTP_HOST ?? 'smtp.gmail.com',
@@ -96,7 +134,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const pack = PACKS.dental;
     const results: Array<{ email: string; ok: boolean; error?: string }> = [];
     for (const agency of batch) {
-      const body = `Hi ${agency.agency.split(' ')[0] ?? ''},
+      const first = (agency.agency ?? agency.website ?? 'there').split(/[\s,]+/)[0];
+      const body = `Hi ${first},
 
 I pulled ${count} newly registered FL/TX/CA dental clinics from the federal NPI registry this morning, each with the clinic owner's direct name and phone (not the front desk).
 
@@ -121,11 +160,19 @@ Vini — Vogatech Data`;
     }
 
     const sent = results.filter((r) => r.ok).length;
+    const newState: RotationState = {
+      nextIndex: state.nextIndex + batch.length,
+      lastRunAt: new Date().toISOString(),
+      lastFreshRows: count,
+    };
+    await saveState(newState);
+
     res.json({
       status: 'ok',
       freshRows: count,
       sample,
-      batch: `${start}-${start + batch.length}`,
+      batch: `${state.nextIndex}-${state.nextIndex + batch.length - 1}`,
+      remaining: agencies.length - newState.nextIndex,
       sent,
       failed: results.length - sent,
       failures: results.filter((r) => !r.ok).slice(0, 5),
