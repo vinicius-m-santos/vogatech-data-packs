@@ -30,7 +30,12 @@ function toCsv(rows) {
   if (!Array.isArray(rows) || rows.length === 0) return '';
   const headers = Object.keys(rows[0]);
   const escape = (value) => {
-    const text = value === null || value === undefined ? '' : String(value);
+    const text =
+      value === null || value === undefined
+        ? ''
+        : typeof value === 'object'
+          ? JSON.stringify(value)
+          : String(value);
     return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
   };
   const lines = [headers.join(',')];
